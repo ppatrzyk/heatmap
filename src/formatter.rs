@@ -7,13 +7,21 @@ use crossterm::{
     ExecutableCommand,
 };
 
-fn color_scale(val: f64, min_val: f64, max_val: f64) -> Color {
-    let scale = colorous::YELLOW_ORANGE_RED;
+fn normalize_value(val: f64, min_val: f64, max_val: f64) -> f64 {
+    if val < min_val || val > max_val {
+        panic!("bad value")
+    }
     let range = max_val - min_val;
     let normalized_val = match range {
         0.0 => 0.5,
         _ => (val - min_val) / range
     };
+    normalized_val
+}
+
+fn color_scale(val: f64, min_val: f64, max_val: f64) -> Color {
+    let scale = colorous::YELLOW_ORANGE_RED;
+    let normalized_val = normalize_value(val, min_val, max_val);
     let color = scale.eval_continuous(normalized_val);
     Color::Rgb {
         r: color.r,
@@ -61,4 +69,26 @@ pub fn output_data(data: parser::CSVData) -> Result<()> {
         stdout().execute(Print("\n"))?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_fixed_width() {
+        assert_eq!(fixed_width("test".to_string(), 5), " test  ");
+    }
+
+    #[test]
+    fn test_normalize_value() {
+        assert_eq!(normalize_value(42.0, 0.0, 100.0), 0.42);
+        assert_eq!(normalize_value(42.0, 42.0, 42.0), 0.5);
+    }
+
+    #[test]
+    #[should_panic(expected = "bad value")]
+    fn test_normalize_value_panic() {
+        normalize_value(42.0, 50.0, 100.0);
+    }
 }
