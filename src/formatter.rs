@@ -1,5 +1,7 @@
 use crate::parser;
 
+use std::io::{stdout, Result};
+
 use crossterm::{
     style::{Color, Print, ResetColor, SetBackgroundColor},
     ExecutableCommand,
@@ -27,7 +29,7 @@ fn fixed_width(val: String, len: usize) -> String {
     formatted_str
 }
 
-pub fn format_cell(val: &parser::Value, len: usize, min_val: f64, max_val: f64) -> (String, Color) {
+fn format_cell(val: &parser::Value, len: usize, min_val: f64, max_val: f64) -> (String, Color) {
     match val {
         parser::Value::String(val) => (fixed_width(val.to_string(), len), Color::Reset),
         parser::Value::Number(val) => (
@@ -35,4 +37,25 @@ pub fn format_cell(val: &parser::Value, len: usize, min_val: f64, max_val: f64) 
             color_scale(*val, min_val, max_val),
         ),
     }
+}
+
+pub fn output_data(data: parser::CSVData) -> Result<()> {
+    for row in data.rows.iter() {
+        stdout().execute(Print("|"))?;
+        for (i, val) in row.iter().enumerate() {
+            let (val_str, color) = format_cell(
+                val,
+                data.max_lengths[i],
+                data.min_values[i],
+                data.max_values[i],
+            );
+            stdout()
+                .execute(SetBackgroundColor(color))?
+                .execute(Print(val_str))?
+                .execute(ResetColor)?
+                .execute(Print("|"))?;
+        }
+        stdout().execute(Print("\n"))?;
+    }
+    Ok(())
 }
