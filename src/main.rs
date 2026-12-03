@@ -1,10 +1,13 @@
-use std::{io::{stdout}, error::Error};
-use clap::{Parser};
+use clap::Parser;
 use crossterm::{
     style::{Color, Print, ResetColor, SetBackgroundColor},
-    ExecutableCommand, Result,
+    ExecutableCommand,
 };
 use csv::ReaderBuilder;
+use std::{
+    error::Error,
+    io::{stdout, Result},
+};
 
 #[derive(Parser, Debug)]
 #[clap(author, version, about, long_about = None)]
@@ -25,14 +28,18 @@ struct CSVData {
     min_values: Vec<f64>,
 }
 
-fn process_file(file: &String) ->  std::result::Result<CSVData, Box<dyn Error>> {
-    let mut reader = ReaderBuilder::new()
-        .has_headers(false)
-        .from_path(file)?;
-    let headers = reader.headers()?.into_iter().map(|x| x.to_string()).collect::<Vec<_>>();
+fn process_file(file: &String) -> std::result::Result<CSVData, Box<dyn Error>> {
+    let mut reader = ReaderBuilder::new().has_headers(false).from_path(file)?;
+    let headers = reader
+        .headers()?
+        .into_iter()
+        .map(|x| x.to_string())
+        .collect::<Vec<_>>();
     let cols = headers.len();
     let mut max_lengths = headers.iter().map(|x| x.len()).collect::<Vec<_>>();
-    let mut max_values = (0usize..cols).map(|_x| f64::NEG_INFINITY).collect::<Vec<_>>();
+    let mut max_values = (0usize..cols)
+        .map(|_x| f64::NEG_INFINITY)
+        .collect::<Vec<_>>();
     let mut min_values = (0usize..cols).map(|_x| f64::INFINITY).collect::<Vec<_>>();
     let mut rows: Vec<Vec<Value>> = Vec::new();
     for result in reader.records() {
@@ -53,9 +60,7 @@ fn process_file(file: &String) ->  std::result::Result<CSVData, Box<dyn Error>> 
                     }
                     parsed_row.push(Value::Number(n))
                 }
-                Err(_e) => {
-                    parsed_row.push(Value::String(value.to_string()))
-                }
+                Err(_e) => parsed_row.push(Value::String(value.to_string())),
             }
         }
         assert_eq!(parsed_row.len(), cols, "Bad length of row");
@@ -65,7 +70,7 @@ fn process_file(file: &String) ->  std::result::Result<CSVData, Box<dyn Error>> 
         rows: rows,
         max_lengths: max_lengths,
         min_values: min_values,
-        max_values: max_values
+        max_values: max_values,
     };
     Ok(data)
 }
@@ -73,14 +78,18 @@ fn process_file(file: &String) ->  std::result::Result<CSVData, Box<dyn Error>> 
 fn color_scale(val: f64, min_val: f64, max_val: f64) -> Color {
     // TODO guard against min==max
     let scale = colorous::YELLOW_ORANGE_RED;
-    let normalized_val = (val-min_val)/(max_val-min_val);
+    let normalized_val = (val - min_val) / (max_val - min_val);
     let color = scale.eval_continuous(normalized_val);
-    Color::Rgb { r: color.r, g: color.g, b: color.b }
+    Color::Rgb {
+        r: color.r,
+        g: color.g,
+        b: color.b,
+    }
 }
 
 fn fixed_width(val: String, len: usize) -> String {
     let str_len = val.len();
-    let whitespace = (0..(len-str_len)).map(|_| " ").collect::<String>();
+    let whitespace = (0..(len - str_len)).map(|_| " ").collect::<String>();
     let mut formatted_str = " ".to_string();
     formatted_str.push_str(&val);
     formatted_str.push_str(&whitespace);
@@ -90,10 +99,11 @@ fn fixed_width(val: String, len: usize) -> String {
 
 fn format_cell(val: &Value, len: usize, min_val: f64, max_val: f64) -> (String, Color) {
     match val {
-        Value::String(val) =>
-            (fixed_width(val.to_string(), len), Color::Reset),
-        Value::Number(val) => 
-            (fixed_width(val.to_string(), len), color_scale(*val, min_val, max_val))
+        Value::String(val) => (fixed_width(val.to_string(), len), Color::Reset),
+        Value::Number(val) => (
+            fixed_width(val.to_string(), len),
+            color_scale(*val, min_val, max_val),
+        ),
     }
 }
 
@@ -109,12 +119,17 @@ fn main() -> Result<()> {
             for row in data.rows.iter() {
                 stdout().execute(Print("|"))?;
                 for (i, val) in row.iter().enumerate() {
-                    let (val_str, color) = format_cell(val, data.max_lengths[i], data.min_values[i], data.max_values[i]);
+                    let (val_str, color) = format_cell(
+                        val,
+                        data.max_lengths[i],
+                        data.min_values[i],
+                        data.max_values[i],
+                    );
                     stdout()
-                    .execute(SetBackgroundColor(color))?
-                    .execute(Print(val_str))?
-                    .execute(ResetColor)?
-                    .execute(Print("|"))?;
+                        .execute(SetBackgroundColor(color))?
+                        .execute(Print(val_str))?
+                        .execute(ResetColor)?
+                        .execute(Print("|"))?;
                 }
                 stdout().execute(Print("\n"))?;
             }
