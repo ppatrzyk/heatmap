@@ -3,8 +3,7 @@ mod parser;
 
 use clap::Parser;
 use std::{
-    error::Error,
-    io::{stdout, Result},
+    io::{Result},
 };
 
 #[derive(Parser, Debug)]
