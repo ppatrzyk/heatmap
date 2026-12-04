@@ -14,8 +14,12 @@ pub struct CSVData {
     pub min_values: Vec<f64>,
 }
 
-pub fn process_file(file: &String) -> std::result::Result<CSVData, Box<dyn Error>> {
-    let mut reader = ReaderBuilder::new().has_headers(false).from_path(file)?;
+pub fn process_file(
+    data_source: Box<dyn std::io::Read>,
+) -> std::result::Result<CSVData, Box<dyn Error>> {
+    let mut reader = ReaderBuilder::new()
+        .has_headers(false)
+        .from_reader(data_source);
     let headers = reader
         .headers()?
         .into_iter()

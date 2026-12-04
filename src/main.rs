@@ -3,22 +3,33 @@ mod parser;
 
 use clap::Parser;
 use std::{
-    io::{Result},
+    fs::File,
+    io::{stdin, Result},
 };
 
 #[derive(Parser, Debug)]
 #[clap(author, version, about, long_about = None)]
 struct Args {
-    #[clap()]
-    file: String,
+    /// File path (if missing, reads from STDIN)
+    #[arg(short, long, value_name = "FILE")]
+    file: Option<String>,
 }
 
 fn main() -> Result<()> {
     let args = Args::parse();
 
-    match parser::process_file(&args.file) {
+    if let Some(file) = args.file.as_deref() {
+        println!("Value for name: {file}");
+    }
+
+    let data_source: Box<dyn std::io::Read> = match args.file {
+        Some(file_path) => Box::new(File::open(file_path)?),
+        None => Box::new(stdin()),
+    };
+
+    match parser::process_file(data_source) {
         Err(reason) => {
-            println!("Error reading {}: {}", &args.file, reason);
+            println!("Error {}", reason);
             Ok(())
         }
         Ok(data) => {

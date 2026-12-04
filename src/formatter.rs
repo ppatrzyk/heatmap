@@ -14,7 +14,7 @@ fn normalize_value(val: f64, min_val: f64, max_val: f64) -> f64 {
     let range = max_val - min_val;
     let normalized_val = match range {
         0.0 => 0.5,
-        _ => (val - min_val) / range
+        _ => (val - min_val) / range,
     };
     normalized_val
 }
