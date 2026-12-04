@@ -4,7 +4,8 @@ use std::io::{stdout, Result};
 
 use colorous::Gradient;
 use crossterm::{
-    ExecutableCommand, style::{Color, Print, ResetColor, SetBackgroundColor, SetForegroundColor},
+    style::{Color, Print, ResetColor, SetBackgroundColor, SetForegroundColor},
+    ExecutableCommand,
 };
 use phf::phf_map;
 
@@ -70,10 +71,12 @@ fn color_scale(val: f64, min_val: f64, max_val: f64, color_scheme: &str) -> (Col
         g: color.g,
         b: color.b,
     };
+    let gray =
+        (255 - (299 * color.r as u32 + 587 * color.g as u32 + 114 * color.b as u32) / 1000) as u8;
     let font_color = Color::Rgb {
-        r: 255 - color.r,
-        g: 255 - color.g,
-        b: 255 - color.b,
+        r: gray,
+        g: gray,
+        b: gray,
     };
     (background_color, font_color)
 }

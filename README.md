@@ -39,3 +39,5 @@ unzip iris.zip iris.data
     GROUP BY class;" \
 | ./heatmap --headers --values --color GREENS
 ```
+
+![screenshot](screenshot.png)
