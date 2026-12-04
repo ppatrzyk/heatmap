@@ -40,18 +40,38 @@ fn fixed_width(val: String, len: usize) -> String {
     formatted_str
 }
 
-fn format_cell(val: &parser::Value, len: usize, min_val: f64, max_val: f64) -> (String, Color) {
-    match val {
-        parser::Value::String(val) => (fixed_width(val.to_string(), len), Color::Reset),
-        parser::Value::Number(val) => (
-            fixed_width(val.to_string(), len),
-            color_scale(*val, min_val, max_val),
-        ),
-    }
+fn format_cell(
+    val: &parser::Value,
+    len: usize,
+    min_val: f64,
+    max_val: f64,
+    include_color: bool,
+    include_text: bool,
+) -> (String, Color) {
+    let text = match val {
+        parser::Value::String(val) => fixed_width(val.to_string(), len),
+        parser::Value::Number(val) => {
+            if include_text {
+                fixed_width(val.to_string(), len)
+            } else {
+                fixed_width("".to_string(), len)
+            }
+        }
+    };
+    let color = if include_color {
+        match val {
+            parser::Value::String(_val) => Color::Reset,
+            parser::Value::Number(val) => color_scale(*val, min_val, max_val),
+        }
+    } else {
+        Color::Reset
+    };
+    (text, color)
 }
 
-pub fn output_data(data: parser::CSVData) -> Result<()> {
-    for row in data.rows.iter() {
+pub fn output_data(data: parser::CSVData, has_headers: bool, include_text: bool) -> Result<()> {
+    for (index, row) in data.rows.iter().enumerate() {
+        let include_color = !(has_headers && index == 0);
         stdout().execute(Print("|"))?;
         for (i, val) in row.iter().enumerate() {
             let (val_str, color) = format_cell(
@@ -59,6 +79,8 @@ pub fn output_data(data: parser::CSVData) -> Result<()> {
                 data.max_lengths[i],
                 data.min_values[i],
                 data.max_values[i],
+                include_color,
+                include_text,
             );
             stdout()
                 .execute(SetBackgroundColor(color))?

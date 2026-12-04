@@ -10,9 +10,17 @@ use std::{
 #[derive(Parser, Debug)]
 #[clap(author, version, about, long_about = None)]
 struct Args {
-    /// File path (if missing, reads from STDIN)
+    /// File path (default: STDIN)
     #[arg(short, long, value_name = "FILE")]
     file: Option<String>,
+
+    /// Headers present? (default: false)
+    #[arg(long, default_value_t = false)]
+    headers: bool,
+
+    /// Show values? (default: false)
+    #[arg(short, long, default_value_t = false)]
+    values: bool,
 }
 
 fn main() -> Result<()> {
@@ -27,13 +35,13 @@ fn main() -> Result<()> {
         None => Box::new(stdin()),
     };
 
-    match parser::process_file(data_source) {
+    match parser::process_file(data_source, args.headers) {
         Err(reason) => {
             println!("Error {}", reason);
             Ok(())
         }
         Ok(data) => {
-            let _ = formatter::output_data(data);
+            let _ = formatter::output_data(data, args.headers, args.values);
             Ok(())
         }
     }
