@@ -1,0 +1,69 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - "**"
+    tags:
+      - "v*"
+  workflow_dispatch:
+  
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'release' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: linux-x64
+            asset: heatmap-linux-x64
+          - os: ubuntu-24.04-arm
+            target: linux-arm
+            asset: heatmap-linux-arm
+          - os:	macos-15-intel
+            target: macos-x64
+            asset: heatmap-macos-x64
+          - os:	macos-latest
+            target: macos-arm
+            asset: heatmap-macos-arm
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Rename
+        shell: bash
+        run: mv target/release/heatmap "${{ matrix.asset }}"
+
+  release:
+    name: Attach binaries to release
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: assets
+          merge-multiple: true
+
+      - name: Upload release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd assets
+          gh release upload "${{ github.event.release.tag_name }}" heatmap-* \
+            --repo "${{ github.repository }}" --clobber
