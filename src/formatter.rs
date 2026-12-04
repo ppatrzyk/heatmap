@@ -4,8 +4,7 @@ use std::io::{stdout, Result};
 
 use colorous::Gradient;
 use crossterm::{
-    style::{Color, Print, ResetColor, SetBackgroundColor},
-    ExecutableCommand,
+    ExecutableCommand, style::{Color, Print, ResetColor, SetBackgroundColor, SetForegroundColor},
 };
 use phf::phf_map;
 
@@ -62,15 +61,21 @@ fn normalize_value(val: f64, min_val: f64, max_val: f64) -> f64 {
     normalized_val
 }
 
-fn color_scale(val: f64, min_val: f64, max_val: f64, color_scheme: &str) -> Color {
+fn color_scale(val: f64, min_val: f64, max_val: f64, color_scheme: &str) -> (Color, Color) {
     let scale = GRADIENTS.get(color_scheme).expect("missing gradient");
     let normalized_val = normalize_value(val, min_val, max_val);
     let color = scale.eval_continuous(normalized_val);
-    Color::Rgb {
+    let background_color = Color::Rgb {
         r: color.r,
         g: color.g,
         b: color.b,
-    }
+    };
+    let font_color = Color::Rgb {
+        r: 255 - color.r,
+        g: 255 - color.g,
+        b: 255 - color.b,
+    };
+    (background_color, font_color)
 }
 
 fn fixed_width(val: String, len: usize) -> String {
@@ -91,7 +96,7 @@ fn format_cell(
     include_color: bool,
     include_text: bool,
     color_scheme: &str,
-) -> (String, Color) {
+) -> (String, Color, Color) {
     let text = match val {
         parser::Value::String(val) => fixed_width(val.to_string(), len),
         parser::Value::Number(val) => {
@@ -102,15 +107,15 @@ fn format_cell(
             }
         }
     };
-    let color = if include_color {
+    let (background_color, font_color) = if include_color {
         match val {
-            parser::Value::String(_val) => Color::Reset,
+            parser::Value::String(_val) => (Color::Reset, Color::Reset),
             parser::Value::Number(val) => color_scale(*val, min_val, max_val, color_scheme),
         }
     } else {
-        Color::Reset
+        (Color::Reset, Color::Reset)
     };
-    (text, color)
+    (text, background_color, font_color)
 }
 
 pub fn output_data(
@@ -123,7 +128,7 @@ pub fn output_data(
         let include_color = !(has_headers && index == 0);
         stdout().execute(Print("|"))?;
         for (i, val) in row.iter().enumerate() {
-            let (val_str, color) = format_cell(
+            let (val_str, background_color, font_color) = format_cell(
                 val,
                 data.max_lengths[i],
                 data.min_values[i],
@@ -133,7 +138,8 @@ pub fn output_data(
                 color_scheme,
             );
             stdout()
-                .execute(SetBackgroundColor(color))?
+                .execute(SetBackgroundColor(background_color))?
+                .execute(SetForegroundColor(font_color))?
                 .execute(Print(val_str))?
                 .execute(ResetColor)?
                 .execute(Print("|"))?;
