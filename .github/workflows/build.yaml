@@ -47,6 +47,12 @@ jobs:
         shell: bash
         run: mv target/release/heatmap "${{ matrix.asset }}"
 
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.asset }}
+          path: ${{ matrix.asset }}
+          if-no-files-found: error
+
   release:
     name: Attach binaries to release
     if: github.event_name == 'release'
