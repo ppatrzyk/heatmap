@@ -8,7 +8,7 @@ use std::{
 };
 
 #[derive(Parser, Debug)]
-#[clap(author, version, about, long_about = None)]
+#[clap(author, version, about="CSV to heatmap", long_about = None, after_help = "Source: https://github.com/ppatrzyk/heatmap")]
 struct Args {
     /// File path (default: STDIN)
     #[arg(short, long, value_name = "FILE")]
@@ -21,6 +21,10 @@ struct Args {
     /// Show values? (default: false)
     #[arg(short, long, default_value_t = false)]
     values: bool,
+
+    /// color scheme (default: false)
+    #[arg(short, long, default_value = "YELLOW_ORANGE_RED")]
+    color: String,
 }
 
 fn main() -> Result<()> {
@@ -41,7 +45,7 @@ fn main() -> Result<()> {
             Ok(())
         }
         Ok(data) => {
-            let _ = formatter::output_data(data, args.headers, args.values);
+            let _ = formatter::output_data(data, args.headers, args.values, &args.color);
             Ok(())
         }
     }

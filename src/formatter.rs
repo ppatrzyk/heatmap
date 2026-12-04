@@ -2,9 +2,52 @@ use crate::parser;
 
 use std::io::{stdout, Result};
 
+use colorous::Gradient;
 use crossterm::{
     style::{Color, Print, ResetColor, SetBackgroundColor},
     ExecutableCommand,
+};
+use phf::phf_map;
+
+static GRADIENTS: phf::Map<&'static str, Gradient> = phf_map! {
+    "TURBO" => colorous::TURBO,
+    "VIRIDIS" => colorous::VIRIDIS,
+    "INFERNO" => colorous::INFERNO,
+    "MAGMA" => colorous::MAGMA,
+    "PLASMA" => colorous::PLASMA,
+    "CIVIDIS" => colorous::CIVIDIS,
+    "WARM" => colorous::WARM,
+    "COOL" => colorous::COOL,
+    "CUBEHELIX" => colorous::CUBEHELIX,
+    "BLUE_GREEN" => colorous::BLUE_GREEN,
+    "BLUE_PURPLE" => colorous::BLUE_PURPLE,
+    "GREEN_BLUE" => colorous::GREEN_BLUE,
+    "ORANGE_RED" => colorous::ORANGE_RED,
+    "PURPLE_BLUE_GREEN" => colorous::PURPLE_BLUE_GREEN,
+    "PURPLE_BLUE" => colorous::PURPLE_BLUE,
+    "PURPLE_RED" => colorous::PURPLE_RED,
+    "RED_PURPLE" => colorous::RED_PURPLE,
+    "YELLOW_GREEN_BLUE" => colorous::YELLOW_GREEN_BLUE,
+    "YELLOW_GREEN" => colorous::YELLOW_GREEN,
+    "YELLOW_ORANGE_BROWN" => colorous::YELLOW_ORANGE_BROWN,
+    "YELLOW_ORANGE_RED" => colorous::YELLOW_ORANGE_RED,
+    "BLUES" => colorous::BLUES,
+    "GREENS" => colorous::GREENS,
+    "GREYS" => colorous::GREYS,
+    "ORANGES" => colorous::ORANGES,
+    "PURPLES" => colorous::PURPLES,
+    "REDS" => colorous::REDS,
+    "BROWN_GREEN" => colorous::BROWN_GREEN,
+    "PURPLE_GREEN" => colorous::PURPLE_GREEN,
+    "PINK_GREEN" => colorous::PINK_GREEN,
+    "PURPLE_ORANGE" => colorous::PURPLE_ORANGE,
+    "RED_BLUE" => colorous::RED_BLUE,
+    "RED_GREY" => colorous::RED_GREY,
+    "RED_YELLOW_BLUE" => colorous::RED_YELLOW_BLUE,
+    "RED_YELLOW_GREEN" => colorous::RED_YELLOW_GREEN,
+    "SPECTRAL" => colorous::SPECTRAL,
+    "RAINBOW" => colorous::RAINBOW,
+    "SINEBOW" => colorous::SINEBOW,
 };
 
 fn normalize_value(val: f64, min_val: f64, max_val: f64) -> f64 {
@@ -19,8 +62,8 @@ fn normalize_value(val: f64, min_val: f64, max_val: f64) -> f64 {
     normalized_val
 }
 
-fn color_scale(val: f64, min_val: f64, max_val: f64) -> Color {
-    let scale = colorous::YELLOW_ORANGE_RED;
+fn color_scale(val: f64, min_val: f64, max_val: f64, color_scheme: &str) -> Color {
+    let scale = GRADIENTS.get(color_scheme).expect("missing gradient");
     let normalized_val = normalize_value(val, min_val, max_val);
     let color = scale.eval_continuous(normalized_val);
     Color::Rgb {
@@ -47,6 +90,7 @@ fn format_cell(
     max_val: f64,
     include_color: bool,
     include_text: bool,
+    color_scheme: &str,
 ) -> (String, Color) {
     let text = match val {
         parser::Value::String(val) => fixed_width(val.to_string(), len),
@@ -61,7 +105,7 @@ fn format_cell(
     let color = if include_color {
         match val {
             parser::Value::String(_val) => Color::Reset,
-            parser::Value::Number(val) => color_scale(*val, min_val, max_val),
+            parser::Value::Number(val) => color_scale(*val, min_val, max_val, color_scheme),
         }
     } else {
         Color::Reset
@@ -69,7 +113,12 @@ fn format_cell(
     (text, color)
 }
 
-pub fn output_data(data: parser::CSVData, has_headers: bool, include_text: bool) -> Result<()> {
+pub fn output_data(
+    data: parser::CSVData,
+    has_headers: bool,
+    include_text: bool,
+    color_scheme: &str,
+) -> Result<()> {
     for (index, row) in data.rows.iter().enumerate() {
         let include_color = !(has_headers && index == 0);
         stdout().execute(Print("|"))?;
@@ -81,6 +130,7 @@ pub fn output_data(data: parser::CSVData, has_headers: bool, include_text: bool)
                 data.max_values[i],
                 include_color,
                 include_text,
+                color_scheme,
             );
             stdout()
                 .execute(SetBackgroundColor(color))?
