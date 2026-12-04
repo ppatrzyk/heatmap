@@ -39,7 +39,7 @@ fn main() -> Result<()> {
         None => Box::new(stdin()),
     };
 
-    match parser::process_file(data_source, args.headers) {
+    match parser::process_file(data_source) {
         Err(reason) => {
             println!("Error {}", reason);
             Ok(())

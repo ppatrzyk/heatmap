@@ -16,11 +16,11 @@ pub struct CSVData {
 
 pub fn process_file(
     data_source: Box<dyn std::io::Read>,
-    has_headers: bool,
 ) -> std::result::Result<CSVData, Box<dyn Error>> {
     let mut reader = ReaderBuilder::new()
-        .has_headers(has_headers)
+        .has_headers(false)
         .from_reader(data_source);
+    // first row really, might not be headers
     let headers = reader
         .headers()?
         .into_iter()
