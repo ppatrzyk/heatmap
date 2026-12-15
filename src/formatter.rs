@@ -63,7 +63,7 @@ fn normalize_value(val: f64, min_val: f64, max_val: f64) -> f64 {
 }
 
 fn color_scale(val: f64, min_val: f64, max_val: f64, color_scheme: &str) -> (Color, Color) {
-    let scale = GRADIENTS.get(color_scheme).expect("missing gradient");
+    let scale = GRADIENTS.get(&color_scheme.to_uppercase()).expect("missing gradient");
     let normalized_val = normalize_value(val, min_val, max_val);
     let color = scale.eval_continuous(normalized_val);
     let background_color = Color::Rgb {
