@@ -22,7 +22,7 @@ struct Args {
     #[arg(short, long, default_value_t = false)]
     values: bool,
 
-    /// color scheme (default: false)
+    /// color scheme
     #[arg(short, long, default_value = "YELLOW_ORANGE_RED")]
     color: String,
 }
