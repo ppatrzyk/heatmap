@@ -125,6 +125,7 @@ pub fn output_data(
     data: parser::Data,
     has_headers: bool,
     include_text: bool,
+    global_mode: bool,
     color_scheme: &str,
 ) -> Result<()> {
     let global_min_value = data
@@ -145,11 +146,15 @@ pub fn output_data(
         let include_color = !(has_headers && index == 0);
         stdout().execute(Print("|"))?;
         for (i, val) in row.iter().enumerate() {
+            let (min_value, max_value) = match global_mode {
+                true => (global_min_value, global_max_value),
+                false => (data.min_values[i], data.max_values[i]),
+            };
             let (val_str, background_color, font_color) = format_cell(
                 val,
                 data.max_lengths[i],
-                data.min_values[i],
-                data.max_values[i],
+                min_value,
+                max_value,
                 include_color,
                 include_text,
                 color_scheme,

@@ -11,6 +11,7 @@ Options:
   -f, --file <FILE>    File path (default: STDIN)
       --headers        Headers present? (default: false)
   -v, --values         Show values? (default: false)
+  -m, --mode <MODE>    Min/Max column-wise or global? [default: column] [possible values: column, global]
   -c, --color <COLOR>  color scheme [default: YELLOW_ORANGE_RED]
   -h, --help           Print help
   -V, --version        Print version
@@ -37,7 +38,7 @@ unzip iris.zip iris.data
         round(avg(petal_width), 2) as avg_avg_petal_width
     FROM read_csv('./iris.data', names=['sepal_length','sepal_width','petal_length','petal_width','class'])
     GROUP BY class;" \
-| ./heatmap --headers --values --color GREENS
+| ./heatmap --headers --values --mode global --color GREENS
 ```
 
 ![screenshot](screenshot.png)

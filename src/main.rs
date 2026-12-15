@@ -1,11 +1,19 @@
 mod formatter;
 mod parser;
 
-use clap::Parser;
+use clap::{Parser, ValueEnum};
 use std::{
     fs::File,
     io::{stdin, Result},
 };
+
+#[derive(Clone, Debug, PartialEq, ValueEnum)]
+enum Mode {
+    #[value(name = "column")]
+    Column,
+    #[value(name = "global")]
+    Global,
+}
 
 #[derive(Parser, Debug)]
 #[clap(author, version, about="CSV to heatmap", long_about = None, after_help = "Source: https://github.com/ppatrzyk/heatmap")]
@@ -21,6 +29,10 @@ struct Args {
     /// Show values? (default: false)
     #[arg(short, long, default_value_t = false)]
     values: bool,
+
+    /// Min/Max column-wise or global?
+    #[arg(short, long, value_enum, default_value = "column")]
+    mode: Mode,
 
     /// color scheme
     #[arg(short, long, default_value = "YELLOW_ORANGE_RED")]
@@ -45,7 +57,9 @@ fn main() -> Result<()> {
             Ok(())
         }
         Ok(data) => {
-            let _ = formatter::output_data(data, args.headers, args.values, &args.color);
+            let global_mode = args.mode == Mode::Global;
+            let _ =
+                formatter::output_data(data, args.headers, args.values, global_mode, &args.color);
             Ok(())
         }
     }
