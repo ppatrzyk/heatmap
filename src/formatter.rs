@@ -122,11 +122,25 @@ fn format_cell(
 }
 
 pub fn output_data(
-    data: parser::CSVData,
+    data: parser::Data,
     has_headers: bool,
     include_text: bool,
     color_scheme: &str,
 ) -> Result<()> {
+    let global_min_value = data
+        .min_values
+        .iter()
+        .copied()
+        .filter(|x| !x.is_nan())
+        .reduce(f64::min)
+        .unwrap_or(f64::NEG_INFINITY);
+    let global_max_value = data
+        .max_values
+        .iter()
+        .copied()
+        .filter(|x| !x.is_nan())
+        .reduce(f64::max)
+        .unwrap_or(f64::INFINITY);
     for (index, row) in data.rows.iter().enumerate() {
         let include_color = !(has_headers && index == 0);
         stdout().execute(Print("|"))?;
